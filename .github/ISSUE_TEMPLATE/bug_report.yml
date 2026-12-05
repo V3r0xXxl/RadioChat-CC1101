@@ -1,0 +1,39 @@
+name: Bug report / Ошибка
+description: Что-то работает не так, как описано в README.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Что произошло и что ожидалось
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести
+      placeholder: |
+        1. ...
+        2. ...
+    validations: {required: true}
+  - type: dropdown
+    id: board
+    attributes:
+      label: Плата
+      options: [LilyGO T-Embed CC1101, M5Stack StickS3 + CC1101, M5StickC Plus2 + CC1101, Не относится к железу (тесты / интерфейс)]
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Версия прошивки (тег релиза или хеш коммита)
+    validations: {required: true}
+  - type: input
+    id: phone
+    attributes:
+      label: Телефон и браузер (для проблем с интерфейсом)
+      placeholder: "Pixel 8, Chrome 131, Android 15"
+  - type: textarea
+    id: log
+    attributes:
+      label: Лог Serial / вывод сборки / консоль браузера
+      description: Пароли удалите.
+      render: text

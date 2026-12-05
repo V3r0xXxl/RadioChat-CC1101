@@ -1,0 +1,67 @@
+name: Release
+
+# Runs when a tag like v0.4.0 is pushed. Builds the three boards and attaches flashable images to a GitHub Release.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Images (${{ matrix.env }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: true
+      matrix:
+        env: [tembed_cc1101, m5sticks3, m5stickc_plus2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tag must match the version in the sources
+        run: python3 tools/check_version.py --tag "${GITHUB_REF_NAME}"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/.cache
+            ~/.platformio/packages
+            ~/.platformio/platforms
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-${{ runner.os }}-
+      - run: python3 -m pip install --quiet platformio
+      - run: pio run -e ${{ matrix.env }}
+      - run: pio run -e ${{ matrix.env }} -t buildfs
+      - name: Collect images
+        run: python3 tools/release_images.py --env ${{ matrix.env }} --version "${GITHUB_REF_NAME#v}" --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: images-${{ matrix.env }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: images-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum radiochat-* > SHA256SUMS
+      - name: Release notes from CHANGELOG.md
+        run: python3 tools/release_notes.py "${GITHUB_REF_NAME#v}" > release-notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          files: dist/*
+          prerelease: ${{ contains(github.ref_name, '-') }}

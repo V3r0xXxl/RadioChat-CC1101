@@ -1,0 +1,155 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A new push to the same branch / PR cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  repo-checks:
+    name: Repository checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Version is the same in platformio.ini, board_config.h and CHANGELOG.md
+        run: python3 tools/check_version.py
+      - name: JavaScript syntax of the web UI
+        run: |
+          for f in firmware/data/*.js test/ui/*.js; do
+            echo "node --check $f"
+            node --check "$f"
+          done
+      - name: Web UI files referenced by index.html exist
+        run: python3 tools/check_web_assets.py
+      - name: UI translations are complete (en, de)
+        run: python3 tools/check_i18n.py
+      - name: Partition tables fit the flash size
+        run: python3 tools/check_partitions.py
+      - name: Workflow files are valid YAML
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -c "import glob, yaml; [yaml.safe_load(open(f, encoding='utf-8')) for f in glob.glob('.github/**/*.yml', recursive=True)]; print('yaml ok')"
+
+  host-tests:
+    name: Protocol, files, crypto (host)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compiler, OpenSSL and mbedtls 2.28 headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ libssl-dev libmbedtls-dev
+      - name: Build and run the C++ tests
+        env:
+          RC_REQUIRE_MBEDTLS: '1'
+        run: sh test/host/run.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Media codec and time estimate (node)
+        run: node test/ui/media_test.js
+
+  ui-tests:
+    name: Web UI in Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install test dependencies and Chromium
+        run: |
+          python3 -m pip install -r requirements-dev.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Text UI
+        run: python3 -I test/ui/ui_test.py
+      - name: Files, photo, voice UI
+        run: python3 -I test/ui/ui_files_test.py
+      - name: Chats, replies, reactions, read marks, languages UI
+        run: python3 -I test/ui/ui_chat_test.py
+
+  firmware-typecheck:
+    name: Firmware type-check (real library headers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++
+      - name: Cache library sources
+        uses: actions/cache@v4
+        with:
+          path: .deps
+          key: deps-${{ hashFiles('test/compile/fetch_deps.sh') }}
+      - name: Download pinned library sources
+        run: sh test/compile/fetch_deps.sh
+      - name: Compile every firmware source for the three boards (syntax and types)
+        run: sh test/compile/check.sh
+
+  firmware:
+    name: Firmware (${{ matrix.env }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [tembed_cc1101, m5sticks3, m5stickc_plus2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cache PlatformIO packages and libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/.cache
+            ~/.platformio/packages
+            ~/.platformio/platforms
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-${{ runner.os }}-
+      - name: Install PlatformIO
+        run: python3 -m pip install --quiet platformio
+      - name: Build firmware
+        run: pio run -e ${{ matrix.env }}
+      - name: Build LittleFS image (firmware/data)
+        run: pio run -e ${{ matrix.env }} -t buildfs
+      - name: Resolved library versions (for reproducible bug reports)
+        run: pio pkg list -e ${{ matrix.env }}
+      - name: Size report
+        run: |
+          pio run -e ${{ matrix.env }} -t size | tail -n 12
+          ls -l .pio/build/${{ matrix.env }}/firmware.bin .pio/build/${{ matrix.env }}/littlefs.bin
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: radiochat-${{ matrix.env }}-build
+          path: |
+            .pio/build/${{ matrix.env }}/firmware.bin
+            .pio/build/${{ matrix.env }}/bootloader.bin
+            .pio/build/${{ matrix.env }}/partitions.bin
+            .pio/build/${{ matrix.env }}/littlefs.bin
+          retention-days: 14

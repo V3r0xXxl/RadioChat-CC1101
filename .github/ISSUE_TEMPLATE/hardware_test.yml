@@ -1,0 +1,53 @@
+name: Hardware test report / Отчёт о проверке на железе
+description: Вы прошили плату и проверили (или не смогли проверить) работу. Самый ценный тип issue для проекта.
+title: "[hw] <плата>: <что проверено>"
+labels: [hardware-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Прошивка написана без доступа к железу, поэтому каждый отчёт — и «заработало», и «не заработало» — полезен.
+        Чек-лист проверок: [docs/HARDWARE_TEST.md](https://github.com/OWNER/RadioChat/blob/main/docs/HARDWARE_TEST.md).
+  - type: dropdown
+    id: board
+    attributes:
+      label: Плата
+      options: [LilyGO T-Embed CC1101, M5Stack StickS3 + CC1101, M5StickC Plus2 + CC1101]
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Версия прошивки (Настройки → «О программе», строка `[boot]` в Serial, тег релиза или хеш коммита)
+      placeholder: "0.4.0"
+    validations: {required: true}
+  - type: input
+    id: cc1101
+    attributes:
+      label: Модуль CC1101 (для M5Stick) — продавец / частота модуля 315, 433, 868, 915 МГц / наличие антенны
+    validations: {required: false}
+  - type: checkboxes
+    id: passed
+    attributes:
+      label: Что работает
+      options:
+        - label: Прошивка собралась (`pio run -e …`) без правок
+        - label: Устройство загрузилось, экран показывает статус
+        - label: Телефон подключился к Wi-Fi, открылся интерфейс (captive portal или http://192.168.4.1)
+        - label: "Радио инициализировалось (диагностика: radioReady)"
+        - label: Текст дошёл до второго устройства, статус ✓✓
+        - label: Фото дошло, хеш сошёлся
+        - label: Голосовое дошло и проигрывается
+        - label: Докачка после обрыва работает
+  - type: textarea
+    id: details
+    attributes:
+      label: Подробности
+      description: Расстояние, помехи, скорость и частота канала, сколько времени заняла передача файла, значения RSSI из диагностики.
+    validations: {required: false}
+  - type: textarea
+    id: log
+    attributes:
+      label: Лог Serial (115200) и ошибки сборки
+      description: Пароли Wi-Fi и каналов из лога удалите.
+      render: text
+    validations: {required: false}

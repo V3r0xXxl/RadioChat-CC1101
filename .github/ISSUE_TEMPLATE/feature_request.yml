@@ -1,0 +1,19 @@
+name: Feature request / Предложение
+description: "Идея улучшения. Прочитайте раздел «Ограничения» в README: часть вещей отсутствует намеренно."
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу вы решаете
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes:
+      label: Как это могло бы работать
+    validations: {required: true}
+  - type: textarea
+    id: air
+    attributes:
+      label: Влияние на эфир и закон
+      description: Сколько дополнительных пакетов / секунд эфира это потребует, не нарушает ли ограничения занятости эфира для вашего региона.
