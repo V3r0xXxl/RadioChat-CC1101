@@ -1,0 +1,12 @@
+# Normalise line endings: the repository stores LF, shell scripts must stay LF on Windows checkouts.
+* text=auto eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+# Binary files: never diff / merge as text.
+*.png binary
+*.jpg binary
+*.bin binary
+*.zip binary
+# GitHub language statistics: the web UI is part of the product, tests are not the main language.
+test/** linguist-detectable=false
+docs/** linguist-documentation

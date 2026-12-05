@@ -1,0 +1,26 @@
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+compile_commands.json
+# editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+# Python / Node (tests and tools)
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+# library sources downloaded by test/compile/fetch_deps.sh
+/.deps/
+# build products of host tests and release tooling
+/build/
+/dist/
+*.o
+# local secrets and scratch: never commit these
+*.local
+.env

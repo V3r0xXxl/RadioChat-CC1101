@@ -1,0 +1,5 @@
+# Dependencies of the UI tests (test/ui) and of tools/screenshots.py.
+# Install: pip install -r requirements-dev.txt && python -m playwright install --with-deps chromium
+playwright==1.63.0
+numpy>=1.26
+opencv-python-headless>=4.9
