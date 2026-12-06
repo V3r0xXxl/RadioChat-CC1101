@@ -42,7 +42,7 @@
 
 1. Обновите версию в `platformio.ini` (`RC_FW_VERSION`), `firmware/src/board_config.h` и заголовке `CHANGELOG.md`; `python3 tools/check_version.py` должен пройти.
 2. Влейте в `main`, дождитесь зелёного CI.
-3. `git tag v0.3.1 && git push origin v0.3.1`. Workflow `Release` соберёт образы трёх плат (`full`, `firmware`, `littlefs`, `flash.txt`), посчитает `SHA256SUMS` и создаст релиз из раздела CHANGELOG. Теги с дефисом (`v0.4.0-rc1`) публикуются как pre-release.
+3. `git tag v0.3.1 && git push origin v0.3.1`. Workflow `Release` соберёт по одному образу `radiochat-<версия>-<плата>.bin` для каждой платы из `platformio.ini` (список берётся оттуда автоматически, `tools/release_images.py --list-envs`) и создаст релиз из раздела CHANGELOG. Новая плата: добавьте `[env:...]` с `custom_chip` и `custom_boot_offset`. Теги с дефисом (`v0.4.0-rc1`) публикуются как pre-release.
 4. Скачайте один образ и прошейте его на плате до объявления релиза. Скрипт `tools/release_images.py` ни разу не запускался на реальном выводе PlatformIO: если `merge_bin` на CI упадёт, это первое место для проверки (параметры esptool зависят от его версии).
 
 ## Обновление скриншотов

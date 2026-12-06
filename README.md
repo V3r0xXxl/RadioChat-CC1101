@@ -148,24 +148,22 @@ ESP32Async/AsyncTCP, ESP32Async/ESPAsyncWebServer, ArduinoJson 7, RadioLib (др
 
 ### Из готового релиза (без PlatformIO)
 
-На странице [Releases](https://github.com/V3r0xXxl/RadioChat-CC1101/releases) для каждой платы есть три образа и файл с командами (`…-flash.txt`):
-
-| Файл | Что это | Адрес записи |
-|---|---|---|
-| `radiochat-<версия>-<плата>-full.bin` | всё сразу: загрузчик, таблица разделов, прошивка, веб-интерфейс. **Чистая установка: сбрасывает настройки, каналы и историю** | `0x0` |
-| `…-firmware.bin` | только прошивка; настройки, каналы и история сохраняются | `0x10000` |
-| `…-littlefs.bin` | только веб-интерфейс; стирает историю и принятые файлы, настройки сохраняются | `0x310000` (StickS3, StickC Plus2) или `0x410000` (T-Embed) |
+На странице [Releases](https://github.com/V3r0xXxl/RadioChat-CC1101/releases) для каждой платы лежит **один файл**: `radiochat-<версия>-<плата>.bin`
+(`tembed_cc1101`, `m5sticks3`, `m5stickc_plus2`). В нём всё сразу: загрузчик, таблица разделов, прошивка и веб-интерфейс.
+Записывается по адресу `0x0`. **Это чистая установка: настройки, каналы и история сбрасываются.**
 
 Нужен [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`), плата подключена по USB, номер порта подставьте свой (`/dev/ttyACM0`, `COM5`):
 
 ```bash
 # T-Embed CC1101 и StickS3 (ESP32-S3)
-esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 radiochat-0.4.0-tembed_cc1101-full.bin
+esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 radiochat-0.4.0-tembed_cc1101.bin
 # StickC Plus2 (ESP32)
-esptool.py --chip esp32 --port /dev/ttyUSB0 write_flash 0x0 radiochat-0.4.0-m5stickc_plus2-full.bin
+esptool.py --chip esp32 --port /dev/ttyUSB0 write_flash 0x0 radiochat-0.4.0-m5stickc_plus2.bin
 ```
 
-Сверяйте контрольные суммы из файла `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing`). Образы собирает workflow `Release` из тега; в них те же исходники, что в репозитории на этом теге.
+SHA-256 каждого файла GitHub показывает рядом с ним на странице релиза. Образы собирает workflow `Release` из тега; в них те же исходники, что в репозитории на этом теге.
+(Кнопка «Source code (zip)» на странице релиза создаётся самим GitHub, отключить её нельзя; для прошивки она не нужна.)
+Обновить только прошивку или только веб-интерфейс без сброса настроек можно из исходников: `pio run -e <плата> -t upload` и `-t uploadfs`.
 
 ### Из исходников (PlatformIO)
 

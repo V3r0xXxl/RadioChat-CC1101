@@ -108,14 +108,25 @@ jobs:
       - name: Compile every firmware source for the three boards (syntax and types)
         run: sh test/compile/check.sh
 
+  boards:
+    name: Board list
+    runs-on: ubuntu-24.04
+    outputs:
+      envs: ${{ steps.list.outputs.envs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "envs=$(python3 tools/release_images.py --list-envs)" >> "$GITHUB_OUTPUT"
+
   firmware:
     name: Firmware (${{ matrix.env }})
+    needs: boards
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        env: [tembed_cc1101, m5sticks3, m5stickc_plus2]
+        env: ${{ fromJSON(needs.boards.outputs.envs) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

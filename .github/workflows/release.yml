@@ -1,6 +1,6 @@
 name: Release
 
-# Runs when a tag like v0.4.0 is pushed. Builds the three boards and attaches flashable images to a GitHub Release.
+# Runs when a tag like v0.4.0 is pushed. Builds every board listed in platformio.ini and attaches ONE .bin per board to a GitHub Release.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
@@ -9,14 +9,25 @@ permissions:
   contents: write
 
 jobs:
+  boards:
+    name: Board list
+    runs-on: ubuntu-24.04
+    outputs:
+      envs: ${{ steps.list.outputs.envs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "envs=$(python3 tools/release_images.py --list-envs)" >> "$GITHUB_OUTPUT"
+
   build:
-    name: Images (${{ matrix.env }})
+    name: Image (${{ matrix.env }})
+    needs: boards
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: true
       matrix:
-        env: [tembed_cc1101, m5sticks3, m5stickc_plus2]
+        env: ${{ fromJSON(needs.boards.outputs.envs) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,7 +47,7 @@ jobs:
       - run: python3 -m pip install --quiet platformio
       - run: pio run -e ${{ matrix.env }}
       - run: pio run -e ${{ matrix.env }} -t buildfs
-      - name: Collect images
+      - name: Build the single flashable image
         run: python3 tools/release_images.py --env ${{ matrix.env }} --version "${GITHUB_REF_NAME#v}" --out dist
       - uses: actions/upload-artifact@v4
         with:
@@ -55,13 +66,11 @@ jobs:
           pattern: images-*
           merge-multiple: true
           path: dist
-      - name: Checksums
-        working-directory: dist
-        run: sha256sum radiochat-* > SHA256SUMS
       - name: Release notes from CHANGELOG.md
         run: python3 tools/release_notes.py "${GITHUB_REF_NAME#v}" > release-notes.md
       - uses: softprops/action-gh-release@v2
         with:
           body_path: release-notes.md
-          files: dist/*
+          files: dist/*.bin
+          fail_on_unmatched_files: true
           prerelease: ${{ contains(github.ref_name, '-') }}

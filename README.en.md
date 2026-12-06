@@ -95,20 +95,17 @@ No free pins remain on the StickC Plus2 (G36 and G25 share a pad, so G25 stays a
 
 ### From a release (no PlatformIO)
 
-Download the images for your board from [Releases](https://github.com/V3r0xXxl/RadioChat-CC1101/releases) and flash them with [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`):
-
-| File | Contents | Address |
-|---|---|---|
-| `radiochat-<ver>-<env>-full.bin` | everything (fresh install; **resets settings, channels and history**) | `0x0` |
-| `…-firmware.bin` | application only; settings, channels and history are kept | `0x10000` |
-| `…-littlefs.bin` | web UI only; erases history and received files, keeps settings | `0x310000` (StickS3, StickC Plus2) / `0x410000` (T-Embed) |
+Each release has **one file per board**: `radiochat-<ver>-<env>.bin` (`tembed_cc1101`, `m5sticks3`, `m5stickc_plus2`). It contains everything
+(bootloader, partition table, firmware and web UI) and is written at `0x0`. **This is a fresh install: settings, channels and history are reset.**
+Flash it with [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`):
 
 ```bash
-esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 radiochat-0.4.0-tembed_cc1101-full.bin   # T-Embed, StickS3
-esptool.py --chip esp32   --port /dev/ttyUSB0 write_flash 0x0 radiochat-0.4.0-m5stickc_plus2-full.bin   # StickC Plus2
+esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 radiochat-0.4.0-tembed_cc1101.bin   # T-Embed, StickS3
+esptool.py --chip esp32   --port /dev/ttyUSB0 write_flash 0x0 radiochat-0.4.0-m5stickc_plus2.bin   # StickC Plus2
 ```
 
-Verify with `sha256sum -c SHA256SUMS --ignore-missing`. Each release also ships a `…-flash.txt` with the exact commands.
+GitHub shows the SHA-256 of every file next to it on the release page. (The "Source code (zip)" links are added by GitHub itself and cannot be disabled.)
+To update only the firmware or only the web UI without losing settings, build from source: `pio run -e <env> -t upload` / `-t uploadfs`.
 
 ### From source
 

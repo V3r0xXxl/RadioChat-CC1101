@@ -1,36 +1,47 @@
 #!/usr/bin/env python3
-"""Collects the flashable images of one PlatformIO environment into a directory (used by .github/workflows/release.yml).
+"""Builds ONE flashable image per board (used by .github/workflows/release.yml).
 
 Run after `pio run -e <env>` and `pio run -e <env> -t buildfs`:
 
     python3 tools/release_images.py --env tembed_cc1101 --version 0.4.0 --out dist
+    python3 tools/release_images.py --list-envs          # JSON list of boards, for the CI matrix
 
-Produces, for <env>:
-  radiochat-<ver>-<env>-full.bin      bootloader + partition table + boot_app0 + firmware + LittleFS in ONE image.
-                                      Flash at 0x0. It also overwrites NVS, so settings and channels are reset.
-  radiochat-<ver>-<env>-firmware.bin  the application only. Flash at 0x10000: settings, channels and history survive.
-  radiochat-<ver>-<env>-littlefs.bin  the web UI image (firmware/data). Flash at the `spiffs` partition offset
-                                      from partitions_*.csv; it also erases history and received files, not settings.
-  radiochat-<ver>-<env>-flash.txt     the exact esptool commands with the offsets that were used.
+Produces, for <env>, a single file:
+  radiochat-<ver>-<env>.bin   bootloader + partition table + boot_app0 + firmware + LittleFS in ONE image.
+                              Flash it at 0x0 (esptool.py --chip <chip> write_flash 0x0 <file>).
+                              It also overwrites NVS, so settings and channels are reset.
 
+The boards are the [env:...] sections of platformio.ini that define `custom_chip`; the bootloader offset comes from
+`custom_boot_offset` and the partition table from `board_build.partitions`. To add a board, add an env there.
 The merge uses `esptool merge_bin` with flash mode / frequency / size kept from the bootloader header that
 the build produced, so no flash parameter is guessed here.
 """
 import argparse
+import configparser
 import glob
+import json
 import os
-import shutil
 import subprocess
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-
-# First-stage bootloader offset per chip family (ESP32: 0x1000, ESP32-S3: 0x0).
-BOOTLOADER_OFFSET = {'tembed_cc1101': 0x0, 'm5sticks3': 0x0, 'm5stickc_plus2': 0x1000}
-PARTITIONS = {'tembed_cc1101': 'partitions_16MB.csv', 'm5sticks3': 'partitions_8MB.csv', 'm5stickc_plus2': 'partitions_8MB.csv'}
-CHIP = {'tembed_cc1101': 'esp32s3', 'm5sticks3': 'esp32s3', 'm5stickc_plus2': 'esp32'}
 PARTITION_TABLE_OFFSET = 0x8000
 BOOT_APP0_OFFSET = 0xE000
+
+
+def load_boards():
+    """{env: {'chip', 'boot_offset', 'partitions'}} from platformio.ini (environments without custom_chip are not releasable)."""
+    cp = configparser.RawConfigParser(strict=False, interpolation=None)
+    cp.read(os.path.join(ROOT, 'platformio.ini'), encoding='utf-8')
+    boards = {}
+    for sec in cp.sections():
+        if sec.startswith('env:') and cp.has_option(sec, 'custom_chip'):
+            boards[sec[4:]] = {
+                'chip': cp.get(sec, 'custom_chip').strip(),
+                'boot_offset': int(cp.get(sec, 'custom_boot_offset').strip(), 0),
+                'partitions': cp.get(sec, 'board_build.partitions').strip(),
+            }
+    return boards
 
 
 def parse_partitions(path):
@@ -64,18 +75,26 @@ def find_esptool():
 
 
 def main():
+    boards = load_boards()
     ap = argparse.ArgumentParser()
-    ap.add_argument('--env', required=True, choices=sorted(BOOTLOADER_OFFSET))
-    ap.add_argument('--version', required=True)
+    ap.add_argument('--env', choices=sorted(boards))
+    ap.add_argument('--version')
     ap.add_argument('--out', default='dist')
     ap.add_argument('--build-dir', help='default: .pio/build/<env>')
+    ap.add_argument('--list-envs', action='store_true', help='print the releasable boards as a JSON list and exit')
     args = ap.parse_args()
+    if args.list_envs:
+        print(json.dumps(sorted(boards)))
+        return
+    if not args.env or not args.version:
+        ap.error('--env and --version are required')
 
+    board = boards[args.env]
     build = args.build_dir or os.path.join(ROOT, '.pio', 'build', args.env)
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
 
-    parts = parse_partitions(os.path.join(ROOT, PARTITIONS[args.env]))
+    parts = parse_partitions(os.path.join(ROOT, board['partitions']))
     app_off, app_size = parts['factory']
     fs_off, fs_size = parts['spiffs']          # PlatformIO uses the `spiffs` data partition for LittleFS as well
 
@@ -93,31 +112,17 @@ def main():
     if fs_len > fs_size:
         sys.exit('littlefs.bin (%d B) does not fit the spiffs partition (%d B)' % (fs_len, fs_size))
 
-    base = 'radiochat-%s-%s' % (args.version, args.env)
-    full = os.path.join(out, base + '-full.bin')
-    boot_off = BOOTLOADER_OFFSET[args.env]
-    cmd = [sys.executable, find_esptool(), '--chip', CHIP[args.env], 'merge_bin', '-o', full,
+    image = os.path.join(out, 'radiochat-%s-%s.bin' % (args.version, args.env))
+    cmd = [sys.executable, find_esptool(), '--chip', board['chip'], 'merge_bin', '-o', image,
            '--flash_mode', 'keep', '--flash_freq', 'keep', '--flash_size', 'keep',
-           '0x%x' % boot_off, src['boot'],
+           '0x%x' % board['boot_offset'], src['boot'],
            '0x%x' % PARTITION_TABLE_OFFSET, src['table'],
            '0x%x' % BOOT_APP0_OFFSET, src['boot_app0'],
            '0x%x' % app_off, src['app'],
            '0x%x' % fs_off, src['fs']]
     print(' '.join(cmd))
     subprocess.run(cmd, check=True)
-
-    shutil.copyfile(src['app'], os.path.join(out, base + '-firmware.bin'))
-    shutil.copyfile(src['fs'], os.path.join(out, base + '-littlefs.bin'))
-
-    with open(os.path.join(out, base + '-flash.txt'), 'w', encoding='utf-8') as f:
-        f.write('RadioChat %s, %s (%s)\n\n' % (args.version, args.env, CHIP[args.env]))
-        f.write('Fresh install (resets settings, channels, history):\n')
-        f.write('  esptool.py --chip %s write_flash 0x0 %s\n\n' % (CHIP[args.env], os.path.basename(full)))
-        f.write('Update the firmware only (settings, channels and history are kept):\n')
-        f.write('  esptool.py --chip %s write_flash 0x%x %s-firmware.bin\n\n' % (CHIP[args.env], app_off, base))
-        f.write('Update the web UI only (erases history and received files, keeps settings):\n')
-        f.write('  esptool.py --chip %s write_flash 0x%x %s-littlefs.bin\n' % (CHIP[args.env], fs_off, base))
-    print('images written to', out)
+    print('image written:', image, '(%d bytes), flash at 0x0 with --chip %s' % (os.path.getsize(image), board['chip']))
 
 
 if __name__ == '__main__':
