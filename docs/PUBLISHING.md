@@ -6,7 +6,7 @@
 2. Подставьте своё имя пользователя или организацию вместо `OWNER` (ссылки на CI-бейдж, релизы, advisories):
 
    ```sh
-   grep -rIl 'OWNER/RadioChat' . | xargs sed -i 's#OWNER/RadioChat#ВАШ_ЛОГИН/RadioChat#g'
+   grep -rIl 'V3r0xXxl/RadioChat-CC1101' . | xargs sed -i 's#V3r0xXxl/RadioChat-CC1101#ВАШ_ЛОГИН/RadioChat#g'
    grep -rIn 'OWNER' .        # ничего не должно остаться
    ```
 

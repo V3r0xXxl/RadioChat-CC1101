@@ -72,5 +72,5 @@
 - Каркас: три окружения PlatformIO (`tembed_cc1101`, `m5sticks3`, `m5stickc_plus2`), Wi-Fi точка доступа `RadioChat-XXXX`,
   DNS и captive portal, веб-интерфейс из LittleFS с WebSocket, экран и кнопки на всех платах.
 
-[Unreleased]: https://github.com/OWNER/RadioChat/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/OWNER/RadioChat/releases/tag/v0.3.0
+[Unreleased]: https://github.com/V3r0xXxl/RadioChat-CC1101/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/V3r0xXxl/RadioChat-CC1101/releases/tag/v0.3.0

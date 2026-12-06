@@ -1,6 +1,6 @@
 # RadioChat
 
-[![CI](https://github.com/OWNER/RadioChat/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/RadioChat/actions/workflows/ci.yml)
+[![CI](https://github.com/V3r0xXxl/RadioChat-CC1101/actions/workflows/ci.yml/badge.svg)](https://github.com/V3r0xXxl/RadioChat-CC1101/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform: ESP32](https://img.shields.io/badge/platform-ESP32%20%7C%20ESP32--S3-informational)
 ![Status: not tested on hardware yet](https://img.shields.io/badge/hardware-not%20tested%20yet-orange)
@@ -135,7 +135,7 @@ Android ──Wi-Fi──> устройство A ──CC1101 (радио)─�
 ## Установка и сборка
 
 ```bash
-git clone https://github.com/OWNER/RadioChat.git && cd RadioChat
+git clone https://github.com/V3r0xXxl/RadioChat-CC1101.git && cd RadioChat
 pio run -e tembed_cc1101        # или m5sticks3, m5stickc_plus2
 ```
 
@@ -148,7 +148,7 @@ ESP32Async/AsyncTCP, ESP32Async/ESPAsyncWebServer, ArduinoJson 7, RadioLib (др
 
 ### Из готового релиза (без PlatformIO)
 
-На странице [Releases](https://github.com/OWNER/RadioChat/releases) для каждой платы есть три образа и файл с командами (`…-flash.txt`):
+На странице [Releases](https://github.com/V3r0xXxl/RadioChat-CC1101/releases) для каждой платы есть три образа и файл с командами (`…-flash.txt`):
 
 | Файл | Что это | Адрес записи |
 |---|---|---|

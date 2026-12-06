@@ -1,6 +1,6 @@
 # RadioChat
 
-[![CI](https://github.com/OWNER/RadioChat/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/RadioChat/actions/workflows/ci.yml)
+[![CI](https://github.com/V3r0xXxl/RadioChat-CC1101/actions/workflows/ci.yml/badge.svg)](https://github.com/V3r0xXxl/RadioChat-CC1101/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform: ESP32](https://img.shields.io/badge/platform-ESP32%20%7C%20ESP32--S3-informational)
 ![Status: not tested on hardware yet](https://img.shields.io/badge/hardware-not%20tested%20yet-orange)
@@ -95,7 +95,7 @@ No free pins remain on the StickC Plus2 (G36 and G25 share a pad, so G25 stays a
 
 ### From a release (no PlatformIO)
 
-Download the images for your board from [Releases](https://github.com/OWNER/RadioChat/releases) and flash them with [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`):
+Download the images for your board from [Releases](https://github.com/V3r0xXxl/RadioChat-CC1101/releases) and flash them with [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`):
 
 | File | Contents | Address |
 |---|---|---|
@@ -113,7 +113,7 @@ Verify with `sha256sum -c SHA256SUMS --ignore-missing`. Each release also ships 
 ### From source
 
 ```bash
-git clone https://github.com/OWNER/RadioChat.git && cd RadioChat
+git clone https://github.com/V3r0xXxl/RadioChat-CC1101.git && cd RadioChat
 pio run -e tembed_cc1101 -t upload      # or m5sticks3, m5stickc_plus2
 pio run -e tembed_cc1101 -t uploadfs    # web UI (firmware/data -> LittleFS)
 pio device monitor                      # 115200

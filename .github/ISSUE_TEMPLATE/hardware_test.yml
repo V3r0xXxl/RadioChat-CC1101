@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Прошивка написана без доступа к железу, поэтому каждый отчёт — и «заработало», и «не заработало» — полезен.
-        Чек-лист проверок: [docs/HARDWARE_TEST.md](https://github.com/OWNER/RadioChat/blob/main/docs/HARDWARE_TEST.md).
+        Чек-лист проверок: [docs/HARDWARE_TEST.md](https://github.com/V3r0xXxl/RadioChat-CC1101/blob/main/docs/HARDWARE_TEST.md).
   - type: dropdown
     id: board
     attributes:
