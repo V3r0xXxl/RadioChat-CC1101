@@ -887,6 +887,13 @@ function uploadFile(chId, data, kind, name, localUrl) {
     m.did = j.id;
     m.st = j.queued === false ? 'failed' : 'queued';
     if (m.st === 'failed') m.why = 'storage';
+    // a file.prog may arrive over the WebSocket before this HTTP answer: catch up with what it already said
+    const early = S.prog[j.fid];
+    if (early && m.st === 'queued') {
+      if (early.st === 'run') m.st = 'sent';
+      else if (early.st === 'done') { m.st = 'delivered'; delete S.prog[j.fid]; }
+      else if (early.st === 'failed') { m.st = 'failed'; m.why = early.why; delete S.prog[j.fid]; }
+    }
     saveMsgs(chId);
     drawMsgs();
   };
@@ -911,6 +918,7 @@ function onProg(m) {
   p.done = done;
   p.total = Number(m.total) || p.total;
   p.st = m.st;
+  p.why = m.st === 'failed' ? String(m.why || '') : '';
   p.w = !!m.w;
   p.t = now;
   const hit = findByFid(m.fid);
