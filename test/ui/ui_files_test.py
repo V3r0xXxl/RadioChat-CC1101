@@ -172,6 +172,8 @@ with sync_playwright() as p:
     if os.environ.get('SHOTS'): page.screenshot(path=os.environ['SHOTS'] + '/photo_sheet.png')
     page.click('.overlay:not(.closing) .sheet .btn:not(.ghost)')
     page.wait_for_function("window.__sent && document.querySelectorAll('#msgs .msg.file').length === 10")
+    # the message appears as 'uploading' before /up answers; progress events only bind once the fid is known
+    page.wait_for_function("!document.querySelector('#msgs .msg.file.out:last-child').innerText.includes('загрузка на устройство')")
     check('POST /up got the photo', len(uploads) == 1 and uploads[0]['q']['kind'] == '1' and uploads[0]['q']['ch'] == '5e6f7a8b' and uploads[0]['q']['name'] == 'photo.jpg', uploads[:1] and uploads[0]['q'])
     body = uploads[0]['body']
     check('uploaded bytes are a compressed JPEG <= 8 KB', body[:3] == b'\xff\xd8\xff' and len(body) <= 8192 + 60, (body[:3], len(body)))
