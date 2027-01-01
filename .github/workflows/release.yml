@@ -49,7 +49,7 @@ jobs:
       - run: pio run -e ${{ matrix.env }} -t buildfs
       - name: Build the single flashable image
         run: python3 tools/release_images.py --env ${{ matrix.env }} --version "${GITHUB_REF_NAME#v}" --out dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: images-${{ matrix.env }}
           path: dist/*

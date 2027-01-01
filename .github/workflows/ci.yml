@@ -155,7 +155,7 @@ jobs:
           pio run -e ${{ matrix.env }} -t size | tail -n 12
           ls -l .pio/build/${{ matrix.env }}/firmware.bin .pio/build/${{ matrix.env }}/littlefs.bin
       - name: Upload build output
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: radiochat-${{ matrix.env }}-build
           path: |
